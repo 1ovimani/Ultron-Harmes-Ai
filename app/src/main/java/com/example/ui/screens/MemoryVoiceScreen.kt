@@ -25,14 +25,20 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,12 +63,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.MemoryCategory
 import com.example.model.MemoryEntry
 import com.example.model.UserProfile
 import com.example.model.VoicePersona
+import com.example.voice.ElevenLabsModel
+import com.example.voice.VoiceEngineState
 import com.example.ui.theme.CyanContainer
 import com.example.ui.theme.HudBorderSubtle
 import com.example.ui.theme.HudCardElevated
@@ -75,10 +85,12 @@ import com.example.ui.theme.ReactorOrange
 import com.example.ui.theme.SignalEmerald
 import com.example.ui.theme.SignalEmeraldContainer
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MemoryVoiceScreen(
     profile: UserProfile?,
     memories: List<MemoryEntry>,
+    voiceState: VoiceEngineState,
     onToggleMemory: (Boolean) -> Unit,
     onSaveIdentity: (
         displayName: String,
@@ -90,7 +102,9 @@ fun MemoryVoiceScreen(
     onAddMemory: (label: String, factValue: String, category: MemoryCategory) -> Unit,
     onDeleteMemory: (String) -> Unit,
     onSaveVoiceSettings: (VoicePersona, Float, Float, Boolean) -> Unit,
-    onPreviewVoice: (VoicePersona, Float, Float) -> Unit
+    onPreviewVoice: (VoicePersona, Float, Float) -> Unit,
+    onSaveElevenLabs: (enabled: Boolean, apiKey: String, voiceId: String, modelId: String) -> Unit,
+    onTestElevenLabs: (apiKey: String, voiceId: String, modelId: String) -> Unit
 ) {
     var displayName by remember { mutableStateOf(profile?.displayName ?: "") }
     var channelName by remember { mutableStateOf(profile?.channelName ?: "") }
@@ -104,6 +118,14 @@ fun MemoryVoiceScreen(
     var voicePitch by remember { mutableFloatStateOf((profile?.voicePitch ?: 1.02).toFloat()) }
     var voiceRate by remember { mutableFloatStateOf((profile?.voiceRate ?: 1.08).toFloat()) }
 
+    var elevenLabsEnabled by remember { mutableStateOf(voiceState.elevenLabsConfig.enabled) }
+    var elevenLabsApiKey by remember { mutableStateOf(voiceState.elevenLabsConfig.apiKey) }
+    var elevenLabsVoiceId by remember { mutableStateOf(voiceState.elevenLabsConfig.voiceId) }
+    var elevenLabsModel by remember {
+        mutableStateOf(ElevenLabsModel.fromId(voiceState.elevenLabsConfig.modelId))
+    }
+    var showApiKey by remember { mutableStateOf(false) }
+
     LaunchedEffect(profile?.updatedAt, profile?.displayName, profile?.voicePersona) {
         if (profile != null) {
             displayName = profile.displayName
@@ -115,6 +137,17 @@ fun MemoryVoiceScreen(
             voicePitch = profile.voicePitch.toFloat().coerceIn(0.5f, 2.0f)
             voiceRate = profile.voiceRate.toFloat().coerceIn(0.5f, 2.0f)
         }
+    }
+
+    LaunchedEffect(voiceState.elevenLabsConfig) {
+        elevenLabsEnabled = voiceState.elevenLabsConfig.enabled
+        if (elevenLabsApiKey.isEmpty() && voiceState.elevenLabsConfig.apiKey.isNotEmpty()) {
+            elevenLabsApiKey = voiceState.elevenLabsConfig.apiKey
+        }
+        if (elevenLabsVoiceId.isEmpty() && voiceState.elevenLabsConfig.voiceId.isNotEmpty()) {
+            elevenLabsVoiceId = voiceState.elevenLabsConfig.voiceId
+        }
+        elevenLabsModel = ElevenLabsModel.fromId(voiceState.elevenLabsConfig.modelId)
     }
 
     var showAddMemoryDialog by remember { mutableStateOf(false) }
@@ -279,6 +312,239 @@ fun MemoryVoiceScreen(
                             Spacer(Modifier.width(8.dp))
                             Text("Save Core Identity", fontWeight = FontWeight.Bold)
                         }
+                    }
+                }
+            }
+
+            // 2.5. ElevenLabs Custom AI Voice API Card
+            item {
+                val elevenActive = voiceState.elevenLabsConfig.isActive
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = HudCardSurface),
+                    border = BorderStroke(
+                        1.dp,
+                        if (elevenActive) SignalEmerald.copy(alpha = 0.65f) else ReactorOrange.copy(alpha = 0.5f)
+                    ),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.RecordVoiceOver,
+                                    contentDescription = null,
+                                    tint = if (elevenActive) SignalEmerald else ReactorAmber,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "ELEVENLABS VOICE API",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (elevenActive) SignalEmerald else ReactorAmber
+                                    )
+                                    Text(
+                                        text = if (elevenActive) {
+                                            "Active • Ultron speaks with your Voice ID"
+                                        } else {
+                                            "Enter your ElevenLabs API Key & Voice ID"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = elevenLabsEnabled,
+                                onCheckedChange = { checked ->
+                                    elevenLabsEnabled = checked
+                                    onSaveElevenLabs(
+                                        checked,
+                                        elevenLabsApiKey,
+                                        elevenLabsVoiceId,
+                                        elevenLabsModel.id
+                                    )
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = ObsidianVoid,
+                                    checkedTrackColor = SignalEmerald
+                                ),
+                                modifier = Modifier.testTag("elevenlabs_enable_switch")
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = elevenLabsApiKey,
+                            onValueChange = { elevenLabsApiKey = it },
+                            label = { Text("ElevenLabs API Key") },
+                            placeholder = { Text("sk_...") },
+                            leadingIcon = {
+                                Icon(Icons.Filled.Key, contentDescription = null, tint = ReactorAmber)
+                            },
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = { showApiKey = !showApiKey },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (showApiKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                        contentDescription = if (showApiKey) "Hide API key" else "Show API key"
+                                    )
+                                }
+                            },
+                            visualTransformation = if (showApiKey) {
+                                VisualTransformation.None
+                            } else {
+                                PasswordVisualTransformation()
+                            },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("elevenlabs_api_key_input")
+                        )
+
+                        OutlinedTextField(
+                            value = elevenLabsVoiceId,
+                            onValueChange = { elevenLabsVoiceId = it },
+                            label = { Text("ElevenLabs Voice ID") },
+                            placeholder = { Text("e.g. 21m00Tcm4TlvDq8ikWAM") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("elevenlabs_voice_id_input")
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "VOICE MODEL",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ElevenLabsModel.entries.forEach { model ->
+                                    val selected = elevenLabsModel == model
+                                    FilterChip(
+                                        selected = selected,
+                                        onClick = { elevenLabsModel = model },
+                                        label = { Text(model.displayName) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = CyanContainer,
+                                            selectedLabelColor = IceCyan
+                                        ),
+                                        modifier = Modifier.testTag("elevenlabs_model_${model.name.lowercase()}")
+                                    )
+                                }
+                            }
+                            Text(
+                                text = elevenLabsModel.subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        val elevenError = voiceState.lastVoiceError?.takeIf {
+                            it.startsWith("ElevenLabs:", ignoreCase = true)
+                        }
+                        if (elevenError != null) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = elevenError,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    val shouldEnable = elevenLabsApiKey.isNotBlank() && elevenLabsVoiceId.isNotBlank()
+                                    elevenLabsEnabled = shouldEnable || elevenLabsEnabled
+                                    onSaveElevenLabs(
+                                        elevenLabsEnabled,
+                                        elevenLabsApiKey,
+                                        elevenLabsVoiceId,
+                                        elevenLabsModel.id
+                                    )
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ReactorOrange,
+                                    contentColor = ObsidianVoid
+                                ),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("save_elevenlabs_button")
+                            ) {
+                                Icon(Icons.Filled.Save, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Save", fontWeight = FontWeight.Bold)
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    elevenLabsEnabled = true
+                                    onTestElevenLabs(
+                                        elevenLabsApiKey,
+                                        elevenLabsVoiceId,
+                                        elevenLabsModel.id
+                                    )
+                                },
+                                enabled = !voiceState.synthesizingVoice &&
+                                    elevenLabsApiKey.isNotBlank() &&
+                                    elevenLabsVoiceId.isNotBlank(),
+                                border = BorderStroke(1.dp, IceCyan.copy(alpha = 0.7f)),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("test_elevenlabs_button")
+                            ) {
+                                if (voiceState.synthesizingVoice) {
+                                    CircularProgressIndicator(
+                                        color = IceCyan,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.VolumeUp,
+                                        null,
+                                        tint = IceCyan,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Test Voice", color = IceCyan, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = "Stored privately on this device only (never synced to Firestore).",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }

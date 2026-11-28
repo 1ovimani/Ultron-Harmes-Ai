@@ -4,12 +4,13 @@
     <string name="status_listening">LISTENING • LOCAL MIC</string>
     <string name="status_thinking">GEMINI BRAIN • PROCESSING</string>
     <string name="status_speaking">VOICE CORE • SPEAKING</string>
+    <string name="status_synthesizing">ELEVENLABS • SYNTHESIZING</string>
     <string name="sign_in_google">Sign in with Google</string>
     <string name="sign_out">Sign out</string>
     <string name="auth_headline">ULTRON HARMES</string>
     <string name="auth_subtitle">Voice-first AI command core for local device control, YouTube studio, smart home, social, and account automation.</string>
     <string name="tab_core">Core</string>
-    <string name="tab_hub">Automation</string>
+    <string name="tab_hub">Hub</string>
     <string name="tab_tasks">Tasks</string>
     <string name="tab_memory">Memory</string>
     <string name="command_input_hint">Say or type \"Hey Ultron...\"</string>

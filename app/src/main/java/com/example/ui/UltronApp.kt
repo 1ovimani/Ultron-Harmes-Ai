@@ -273,7 +273,13 @@ private fun MainUltronShell(
                                             contentDescription = stringResource(dest.labelRes)
                                         )
                                     },
-                                    label = { Text(stringResource(dest.labelRes)) },
+                                    label = {
+                                        Text(
+                                            text = stringResource(dest.labelRes),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = ReactorAmber,
                                         selectedTextColor = ReactorAmber,
@@ -309,7 +315,13 @@ private fun MainUltronShell(
                                             contentDescription = stringResource(dest.labelRes)
                                         )
                                     },
-                                    label = { Text(stringResource(dest.labelRes)) },
+                                    label = {
+                                        Text(
+                                            text = stringResource(dest.labelRes),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    },
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = ReactorAmber,
                                         selectedTextColor = ReactorAmber,
@@ -390,6 +402,7 @@ private fun MainUltronShell(
                             else -> MemoryVoiceScreen(
                                 profile = profile,
                                 memories = memories,
+                                voiceState = voiceState,
                                 onToggleMemory = { viewModel.toggleMemoryEnabled(it) },
                                 onSaveIdentity = { name, ch, niche, sched, style ->
                                     viewModel.saveProfileIdentity(name, ch, niche, sched, style)
@@ -404,6 +417,38 @@ private fun MainUltronShell(
                                     voiceEngine.updateVoiceTuning(pitch, rate)
                                     voiceEngine.speak(
                                         "Hey ${profile?.displayName ?: "Commander"}, this is Ultron Harmes using the ${persona.displayName} voice core. All systems online."
+                                    )
+                                },
+                                onSaveElevenLabs = { enabled, apiKey, voiceId, modelId ->
+                                    val saved = voiceEngine.saveElevenLabsConfig(
+                                        enabled = enabled,
+                                        apiKey = apiKey,
+                                        voiceId = voiceId,
+                                        modelId = modelId
+                                    )
+                                    scope.launch {
+                                        val msg = when {
+                                            saved.isActive -> "ElevenLabs AI Voice activated."
+                                            enabled && !saved.isConfigured -> "Saved. Enter both API Key and Voice ID to activate ElevenLabs."
+                                            else -> "Switched to on-device voice."
+                                        }
+                                        snackbarHostState.showSnackbar(msg)
+                                    }
+                                },
+                                onTestElevenLabs = { apiKey, voiceId, modelId ->
+                                    val name = profile?.displayName?.ifBlank { "Commander" } ?: "Commander"
+                                    voiceEngine.testElevenLabsVoice(
+                                        apiKey = apiKey,
+                                        voiceId = voiceId,
+                                        modelId = modelId,
+                                        sampleText = "Hello $name, Ultron Harmes is online with your ElevenLabs voice. All systems ready.",
+                                        onResult = { res ->
+                                            scope.launch {
+                                                res.onSuccess {
+                                                    snackbarHostState.showSnackbar("ElevenLabs voice playing!")
+                                                }
+                                            }
+                                        }
                                     )
                                 }
                             )

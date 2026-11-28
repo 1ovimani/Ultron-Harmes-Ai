@@ -195,7 +195,10 @@ fun CoreCommandScreen(
                                         text = when {
                                             voiceState.listening -> stringResource(R.string.status_listening)
                                             execState.processing -> stringResource(R.string.status_thinking)
+                                            voiceState.synthesizingVoice -> stringResource(R.string.status_synthesizing)
+                                            voiceState.speaking && voiceState.elevenLabsConfig.isActive -> "ELEVENLABS • SPEAKING"
                                             voiceState.speaking -> stringResource(R.string.status_speaking)
+                                            voiceState.elevenLabsConfig.isActive -> "ULTRON • ELEVENLABS READY"
                                             else -> stringResource(R.string.status_online)
                                         },
                                         style = MaterialTheme.typography.labelSmall,
@@ -206,7 +209,7 @@ fun CoreCommandScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "$greeting, $userName",
-                                style = MaterialTheme.typography.headlineMedium,
+                                style = MaterialTheme.typography.headlineSmall,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -272,7 +275,7 @@ fun CoreCommandScreen(
                         ) {
                             UltronOrbCore(
                                 listening = voiceState.listening,
-                                thinking = execState.processing,
+                                thinking = execState.processing || voiceState.synthesizingVoice,
                                 speaking = voiceState.speaking,
                                 rmsLevel = voiceState.rmsLevel,
                                 contentDescriptionText = stringResource(R.string.cd_voice_orb),
@@ -281,7 +284,7 @@ fun CoreCommandScreen(
                             )
 
                             VoiceWaveformBars(
-                                active = voiceState.listening || voiceState.speaking || execState.processing,
+                                active = voiceState.listening || voiceState.speaking || execState.processing || voiceState.synthesizingVoice,
                                 rmsLevel = voiceState.rmsLevel
                             )
 
@@ -291,6 +294,7 @@ fun CoreCommandScreen(
                                         "\"${voiceState.partialTranscript}\""
                                     voiceState.listening -> "Listening... speak your command"
                                     execState.processing -> "Ultron Gemini Core executing..."
+                                    voiceState.synthesizingVoice -> "Synthesizing ElevenLabs voice..."
                                     execState.lastSpokenReply.isNotBlank() -> execState.lastSpokenReply
                                     else -> stringResource(R.string.tap_orb_hint)
                                 },
@@ -526,7 +530,7 @@ fun CoreCommandScreen(
                     }
                 }
 
-                item { Spacer(modifier = Modifier.height(8.dp)) }
+                item { Spacer(modifier = Modifier.height(16.dp)) }
             }
 
             // 8. Persistent Command Console Input Bar
