@@ -1,0 +1,266 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's Ultron Harmes identity, voice settings, and long-term memory configuration.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Preferred user name used in greetings and briefings."
+        },
+        "channelName": {
+          "type": "string",
+          "description": "Primary YouTube channel or brand handle managed by Ultron."
+        },
+        "niche": {
+          "type": "string",
+          "description": "Creator niche or primary focus domain."
+        },
+        "uploadSchedule": {
+          "type": "string",
+          "description": "Preferred YouTube/social publishing schedule."
+        },
+        "stylePreference": {
+          "type": "string",
+          "description": "Preferred hooks, tone, and visual/editorial style."
+        },
+        "voicePersona": {
+          "type": "string",
+          "enum": ["JATIN", "ARJUN", "MEERA", "ULTRON"],
+          "description": "Selected TTS voice persona preset."
+        },
+        "voicePitch": {
+          "type": "number",
+          "description": "TTS voice pitch multiplier (0.5 to 2.0)."
+        },
+        "voiceRate": {
+          "type": "number",
+          "description": "TTS speech rate multiplier (0.5 to 2.0)."
+        },
+        "memoryEnabled": {
+          "type": "boolean",
+          "description": "Whether long-term memory recall and auto-learning are active."
+        },
+        "voiceReplyEnabled": {
+          "type": "boolean",
+          "description": "Whether Ultron speaks responses aloud via TextToSpeech."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (submitted via FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "channelName",
+        "niche",
+        "uploadSchedule",
+        "stylePreference",
+        "voicePersona",
+        "voicePitch",
+        "voiceRate",
+        "memoryEnabled",
+        "voiceReplyEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AutomationTask": {
+      "title": "AutomationTask",
+      "description": "A user-defined Ultron directive or task item (ultron-tasks.md).",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Task or automation directive description."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["YOUTUBE", "HOME", "SOCIAL", "MEETINGS", "TRADING", "PERSONAL"],
+          "description": "Domain category for this task."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the directive is completed or active."
+        },
+        "autoTrigger": {
+          "type": "string",
+          "description": "Optional voice phrase or schedule trigger."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last modified (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["title", "category", "completed", "autoTrigger", "createdAt", "updatedAt"]
+    },
+    "MemoryEntry": {
+      "title": "MemoryEntry",
+      "description": "A persistent long-term memory fact recalled across Ultron sessions.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Short key or label for the memory."
+        },
+        "factValue": {
+          "type": "string",
+          "description": "Stored fact or preference value."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["IDENTITY", "CHANNEL", "PREFERENCE", "ROUTINE", "ACCOUNT"],
+          "description": "Memory classification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["label", "factValue", "category", "createdAt", "updatedAt"]
+    },
+    "AutomationItem": {
+      "title": "AutomationItem",
+      "description": "An automation workflow item across YouTube, Home, Social, or Meetings/Account control.",
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string",
+          "enum": ["YOUTUBE", "HOME", "SOCIAL", "MEETING"],
+          "description": "Automation domain."
+        },
+        "title": {
+          "type": "string",
+          "description": "Primary title (video title, device/scene name, social post title, or meeting name)."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Secondary summary, channel/room info, or hook."
+        },
+        "body": {
+          "type": "string",
+          "description": "Detailed script, caption, notes, or automation steps."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "INACTIVE", "DRAFT", "SCHEDULED", "PUBLISHED", "COMPLETED"],
+          "description": "Operational status of this automation item."
+        },
+        "scheduleLabel": {
+          "type": "string",
+          "description": "Human-readable schedule or trigger time."
+        },
+        "platform": {
+          "type": "string",
+          "description": "Target platform or room (e.g., YouTube, Instagram, Living Room, Google Meet)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "domain",
+        "title",
+        "subtitle",
+        "body",
+        "status",
+        "scheduleLabel",
+        "platform",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommandLog": {
+      "title": "CommandLog",
+      "description": "History of voice and text commands processed locally or via Gemini AI.",
+      "type": "object",
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "description": "Original user voice or text command."
+        },
+        "reply": {
+          "type": "string",
+          "description": "Ultron Harmes response."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["VOICE", "TEXT", "QUICK_ACTION"],
+          "description": "Input channel."
+        },
+        "processor": {
+          "type": "string",
+          "enum": ["LOCAL", "GEMINI"],
+          "description": "Whether handled by local on-device router or Gemini AI brain."
+        },
+        "actionTaken": {
+          "type": "string",
+          "description": "Summary of executed automation or device action."
+        },
+        "targetApp": {
+          "type": "string",
+          "description": "Optional Android intent target identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when logged (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["prompt", "reply", "source", "processor", "actionTaken", "targetApp", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-private Ultron profile, voice persona, and long-term memory toggle."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/AutomationTask" },
+      "description": "Owner-private Ultron directives and automation checklist."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryEntry" },
+      "description": "Owner-private long-term memory vault entries."
+    },
+    "/users/{userId}/automations/{itemId}": {
+      "schema": { "$ref": "#/entities/AutomationItem" },
+      "description": "Owner-private YouTube, Home, Social, and Meeting automation items."
+    },
+    "/users/{userId}/commandLogs/{logId}": {
+      "schema": { "$ref": "#/entities/CommandLog" },
+      "description": "Owner-private voice and text command execution logs."
+    }
+  }
+}

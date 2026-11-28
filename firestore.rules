@@ -1,0 +1,230 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+               'userId', 'displayName', 'channelName', 'niche', 'uploadSchedule',
+               'stylePreference', 'voicePersona', 'voicePitch', 'voiceRate',
+               'memoryEnabled', 'voiceReplyEnabled', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'displayName', 'channelName', 'niche', 'uploadSchedule',
+               'stylePreference', 'voicePersona', 'voicePitch', 'voiceRate',
+               'memoryEnabled', 'voiceReplyEnabled', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.channelName is string && data.channelName.size() <= 80 &&
+             data.niche is string && data.niche.size() <= 120 &&
+             data.uploadSchedule is string && data.uploadSchedule.size() <= 100 &&
+             data.stylePreference is string && data.stylePreference.size() <= 160 &&
+             data.voicePersona in ['JATIN', 'ARJUN', 'MEERA', 'ULTRON'] &&
+             data.voicePitch is number && data.voicePitch >= 0.5 && data.voicePitch <= 2.0 &&
+             data.voiceRate is number && data.voiceRate >= 0.5 && data.voiceRate <= 2.0 &&
+             data.memoryEnabled is bool &&
+             data.voiceReplyEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAutomationTask(data) {
+      return data.keys().hasAll(['title', 'category', 'completed', 'autoTrigger', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['title', 'category', 'completed', 'autoTrigger', 'createdAt', 'updatedAt']) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.category in ['YOUTUBE', 'HOME', 'SOCIAL', 'MEETINGS', 'TRADING', 'PERSONAL'] &&
+             data.completed is bool &&
+             data.autoTrigger is string && data.autoTrigger.size() <= 100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMemoryEntry(data) {
+      return data.keys().hasAll(['label', 'factValue', 'category', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['label', 'factValue', 'category', 'createdAt', 'updatedAt']) &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 60 &&
+             data.factValue is string && data.factValue.size() >= 1 && data.factValue.size() <= 300 &&
+             data.category in ['IDENTITY', 'CHANNEL', 'PREFERENCE', 'ROUTINE', 'ACCOUNT'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAutomationItem(data) {
+      return data.keys().hasAll([
+               'domain', 'title', 'subtitle', 'body', 'status',
+               'scheduleLabel', 'platform', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'domain', 'title', 'subtitle', 'body', 'status',
+               'scheduleLabel', 'platform', 'createdAt', 'updatedAt'
+             ]) &&
+             data.domain in ['YOUTUBE', 'HOME', 'SOCIAL', 'MEETING'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.subtitle is string && data.subtitle.size() <= 240 &&
+             data.body is string && data.body.size() <= 2000 &&
+             data.status in ['ACTIVE', 'INACTIVE', 'DRAFT', 'SCHEDULED', 'PUBLISHED', 'COMPLETED'] &&
+             data.scheduleLabel is string && data.scheduleLabel.size() <= 80 &&
+             data.platform is string && data.platform.size() <= 40 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCommandLog(data) {
+      return data.keys().hasAll([
+               'prompt', 'reply', 'source', 'processor', 'actionTaken', 'targetApp', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'prompt', 'reply', 'source', 'processor', 'actionTaken', 'targetApp', 'createdAt'
+             ]) &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 500 &&
+             data.reply is string && data.reply.size() >= 1 && data.reply.size() <= 2000 &&
+             data.source in ['VOICE', 'TEXT', 'QUICK_ACTION'] &&
+             data.processor in ['LOCAL', 'GEMINI'] &&
+             data.actionTaken is string && data.actionTaken.size() <= 160 &&
+             data.targetApp is string && data.targetApp.size() <= 40 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- USER ROOT PROFILE & SUBCOLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidUserProfile(incoming()) &&
+                       isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'channelName', 'niche', 'uploadSchedule',
+                           'stylePreference', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'voicePersona', 'voicePitch', 'voiceRate', 'voiceReplyEnabled', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'memoryEnabled', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'voiceReplyEnabled', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- TASKS SUBCOLLECTION ---
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidAutomationTask(incoming());
+
+        allow update: if isValidAutomationTask(incoming()) &&
+                         isOwner(userId) &&
+                         isValidId(taskId) &&
+                         incoming().createdAt == existing().createdAt && (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'autoTrigger', 'completed', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // --- LONG-TERM MEMORIES SUBCOLLECTION ---
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         isValidMemoryEntry(incoming());
+
+        allow update: if isValidMemoryEntry(incoming()) &&
+                         isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().createdAt == existing().createdAt && (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['factValue', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['label', 'factValue', 'category', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      // --- AUTOMATIONS SUBCOLLECTION (YOUTUBE / HOME / SOCIAL / MEETING) ---
+      match /automations/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidAutomationItem(incoming());
+
+        allow update: if isValidAutomationItem(incoming()) &&
+                         isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().domain == existing().domain && (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'subtitle', 'body', 'status', 'scheduleLabel', 'platform', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      // --- COMMAND LOGS SUBCOLLECTION (APPEND-ONLY + OWNER DELETE) ---
+      match /commandLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidCommandLog(incoming());
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

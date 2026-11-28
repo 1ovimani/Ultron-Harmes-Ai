@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer Orange HUD Arc Segments -->
+    <path
+        android:pathData="M54,23 A31,31 0 0,1 83.48,44.42"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FF6D1F"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M83.48,63.58 A31,31 0 0,1 54,85"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FF6D1F"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M41.5,82.4 A31,31 0 0,1 24.52,63.58"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FF8E42"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M24.52,44.42 A31,31 0 0,1 44.5,24.5"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FF8E42"
+        android:strokeLineCap="round" />
+
+    <!-- Middle Electric Cyan Orbital Ring -->
+    <path
+        android:pathData="M54,29.5 A24.5,24.5 0 0,1 78.5,54"
+        android:strokeWidth="2.8"
+        android:strokeColor="#26D9FF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M74.5,67.5 A24.5,24.5 0 0,1 33.5,67.5"
+        android:strokeWidth="2.8"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M29.5,54 A24.5,24.5 0 0,1 45,31.2"
+        android:strokeWidth="2.8"
+        android:strokeColor="#26D9FF"
+        android:strokeLineCap="round" />
+
+    <!-- Inner Glow Aura -->
+    <path android:pathData="M54,35 A19,19 0 1,0 54,73 A19,19 0 1,0 54,35 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="54"
+                android:gradientRadius="19"
+                android:type="radial">
+                <item android:color="#FFFFC078" android:offset="0.0" />
+                <item android:color="#EEFF6D1F" android:offset="0.48" />
+                <item android:color="#44FF6D1F" android:offset="0.78" />
+                <item android:color="#00FF6D1F" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Core White-Hot Center -->
+    <path
+        android:fillColor="#FFF8EE"
+        android:pathData="M54,46 A8,8 0 1,0 54,62 A8,8 0 1,0 54,46 Z" />
+</vector>

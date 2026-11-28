@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">Ultron Harmes</string>
+    <string name="status_online">ULTRON • ONLINE</string>
+    <string name="status_listening">LISTENING • LOCAL MIC</string>
+    <string name="status_thinking">GEMINI BRAIN • PROCESSING</string>
+    <string name="status_speaking">VOICE CORE • SPEAKING</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="auth_headline">ULTRON HARMES</string>
+    <string name="auth_subtitle">Voice-first AI command core for local device control, YouTube studio, smart home, social, and account automation.</string>
+    <string name="tab_core">Core</string>
+    <string name="tab_hub">Automation</string>
+    <string name="tab_tasks">Tasks</string>
+    <string name="tab_memory">Memory</string>
+    <string name="command_input_hint">Say or type \"Hey Ultron...\"</string>
+    <string name="tap_orb_hint">Tap reactor core to speak</string>
+    <string name="mic_permission_needed">Microphone permission is needed for live voice commands.</string>
+    <string name="load_starter_kit">Load Ultron Starter Kit</string>
+    <string name="empty_commands_title">Ultron Harmes is standing by</string>
+    <string name="empty_commands_subtitle">Tap the orb to issue a local voice command or ask Gemini to automate YouTube, smart home, social, or meetings.</string>
+    <string name="empty_tasks_title">No automation directives yet</string>
+    <string name="empty_tasks_subtitle">Define clear tasks for Ultron or load the starter kit to calibrate your assistant.</string>
+    <string name="empty_memories_title">Memory vault is empty</string>
+    <string name="empty_memories_subtitle">Add facts about your channel, niche, and routines so Ultron recalls them on every command.</string>
+    <string name="cd_voice_orb">Activate Ultron voice command listening</string>
+    <string name="cd_send_command">Send command to Ultron</string>
+    <string name="cd_toggle_voice_reply">Toggle voice replies</string>
+    <string name="cd_sign_out">Sign out of Google account</string>
+    <string name="cd_delete_item">Delete item</string>
+    <string name="cd_add_item">Add new item</string>
+    <string name="cd_launch_external">Launch external app</string>
+    <string name="cd_run_with_ultron">Execute with Ultron AI</string>
+</resources>
